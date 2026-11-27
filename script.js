@@ -101,7 +101,12 @@ document.addEventListener("DOMContentLoaded", () => {
     reveals.forEach((el) => revealObs.observe(el));
   }
 
-  // 4. Lazy-load & Pause Off-Screen Background Videos
+  // 4. Lazy-load & Pause Off-Screen Background Videos + Disable Context Menu
+  const allVideos = document.querySelectorAll("video");
+  allVideos.forEach((v) => {
+    v.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+
   const lazyVideos = document.querySelectorAll("video.lazy-video");
   const heroVideo = document.getElementById("hero-video");
 
@@ -129,6 +134,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     lazyVideos.forEach((v) => videoObs.observe(v));
     if (heroVideo) videoObs.observe(heroVideo);
+
+    // Unlock muted autoplay on strict Android WebViews after first user gesture
+    const unlockVideos = () => {
+      allVideos.forEach((v) => {
+        const rect = v.getBoundingClientRect();
+        const visible = rect.bottom > 0 && rect.top < window.innerHeight;
+        if (visible && v.paused) {
+          if (v.dataset.src && !v.getAttribute("src")) {
+            v.setAttribute("src", v.dataset.src);
+            v.load();
+          }
+          v.play().catch(() => {});
+        }
+      });
+    };
+    window.addEventListener("pointerdown", unlockVideos, { once: true, passive: true });
   }
 
   // 5. Interactive Video2ASCII WebGL2 Hero Shader
@@ -217,6 +238,21 @@ document.addEventListener("DOMContentLoaded", () => {
   // 6. Remotion Showreel Chapter Seek Controls & Visibility Autoplay
   const showreelVideo = document.getElementById("showreel-video");
   const chapterBtns = document.querySelectorAll(".chapter-btn");
+  const showreelProgress = document.getElementById("showreel-progress");
+  const showreelChapterLabel = document.getElementById("showreel-chapter-label");
+  const showreelTime = document.getElementById("showreel-time");
+
+  const chapterLabels = {
+    0: "01 // ZEN METABOT",
+    3: "02 // ATOMIC NOTEBOOK",
+    6: "03 // DESKWEB",
+    9: "04 // CALCULATOR VAULT",
+  };
+
+  const formatTime = (sec) => {
+    const clamped = Math.max(0, Math.floor(sec || 0));
+    return `00:${String(clamped).padStart(2, "0")}`;
+  };
 
   if (showreelVideo && chapterBtns.length) {
     if (!prefersReducedMotion && "IntersectionObserver" in window) {
@@ -237,6 +273,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const syncActiveChapter = () => {
       const t = showreelVideo.currentTime || 0;
+      const dur = showreelVideo.duration && Number.isFinite(showreelVideo.duration)
+        ? showreelVideo.duration
+        : 12;
       let activeSeek = 0;
       if (t >= 9) activeSeek = 9;
       else if (t >= 6) activeSeek = 6;
@@ -245,6 +284,17 @@ document.addEventListener("DOMContentLoaded", () => {
       chapterBtns.forEach((btn) => {
         btn.classList.toggle("is-active", Number(btn.dataset.seek) === activeSeek);
       });
+
+      if (showreelProgress) {
+        const pct = Math.min(100, Math.max(0, (t / dur) * 100));
+        showreelProgress.style.width = `${pct.toFixed(1)}%`;
+      }
+      if (showreelChapterLabel) {
+        showreelChapterLabel.textContent = chapterLabels[activeSeek];
+      }
+      if (showreelTime) {
+        showreelTime.textContent = `${formatTime(t)} / ${formatTime(dur)}`;
+      }
     };
 
     chapterBtns.forEach((btn) => {
@@ -257,5 +307,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     showreelVideo.addEventListener("timeupdate", syncActiveChapter);
+    syncActiveChapter();
   }
 });

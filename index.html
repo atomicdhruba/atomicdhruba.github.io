@@ -185,6 +185,11 @@
                     muted
                     loop
                     playsinline
+                    webkit-playsinline
+                    x5-playsinline
+                    controlsList="nodownload noplaybackrate noremoteplayback"
+                    disablePictureInPicture
+                    disableRemotePlayback
                     poster="assets/posters/hero.webp"
                     preload="auto"
                 >
@@ -278,6 +283,11 @@
                         loop
                         muted
                         playsinline
+                        webkit-playsinline
+                        x5-playsinline
+                        controlsList="nodownload noplaybackrate noremoteplayback"
+                        disablePictureInPicture
+                        disableRemotePlayback
                         preload="none"
                         poster="assets/posters/about.webp"
                         data-src="assets/Atomic Sword.mp4"
@@ -360,6 +370,11 @@
                         loop
                         muted
                         playsinline
+                        webkit-playsinline
+                        x5-playsinline
+                        controlsList="nodownload noplaybackrate noremoteplayback"
+                        disablePictureInPicture
+                        disableRemotePlayback
                         preload="none"
                         poster="assets/posters/tech.webp"
                         data-src="assets/Atomic Helmet.mp4"
@@ -442,6 +457,11 @@
                         loop
                         muted
                         playsinline
+                        webkit-playsinline
+                        x5-playsinline
+                        controlsList="nodownload noplaybackrate noremoteplayback"
+                        disablePictureInPicture
+                        disableRemotePlayback
                         preload="none"
                         poster="assets/posters/projects.webp"
                         data-src="assets/Samurai 4k.mp4"
@@ -613,15 +633,30 @@
                         <video
                             id="showreel-video"
                             class="showreel-video"
-                            controls
+                            autoplay
                             loop
                             muted
                             playsinline
-                            preload="metadata"
+                            webkit-playsinline
+                            x5-playsinline
+                            controlsList="nodownload noplaybackrate noremoteplayback"
+                            disablePictureInPicture
+                            disableRemotePlayback
+                            preload="auto"
                             poster="assets/posters/showreel.webp"
+                            aria-label="Project showreel video"
                         >
                             <source src="assets/showreel.mp4" type="video/mp4">
                         </video>
+                        <div class="showreel-hud" aria-hidden="true">
+                            <div class="showreel-track">
+                                <div class="showreel-fill" id="showreel-progress"></div>
+                            </div>
+                            <div class="showreel-meta">
+                                <span id="showreel-chapter-label">01 // ZEN METABOT</span>
+                                <span id="showreel-time">00:00 / 00:12</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
