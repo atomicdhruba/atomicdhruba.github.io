@@ -1,7 +1,7 @@
 {
   "short_name": "Atomic Dhruba",
   "name": "Atomic Dhruba - Software Developer & Content Creator",
-  "description": "Official website and developer portfolio of Atomic Dhruba — building AI tools, Python automations, and modern web applications.",
+  "description": "Official website and developer portfolio of Atomic Dhruba — AI automation tools, desktop software, and Android engineering.",
   "icons": [
     {
       "src": "favicon.ico",
@@ -27,6 +27,6 @@
   "start_url": "./",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#0d1117",
-  "background_color": "#0d1117"
+  "theme_color": "#070a0f",
+  "background_color": "#070a0f"
 }

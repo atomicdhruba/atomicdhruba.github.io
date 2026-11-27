@@ -1,86 +1,261 @@
-// Typing Effect
-const textArray = [
-    "Building AI-Powered Tools for YouTube",
-    "Turning Ideas into Code ✨",
-    "Automate the boring stuff"
-];
-const typingDelay = 100;
-const erasingDelay = 50;
-const newTextDelay = 2000; // Delay between current and next text
-let textArrayIndex = 0;
-let charIndex = 0;
+document.addEventListener("DOMContentLoaded", () => {
+  const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
 
-const typedTextSpan = document.getElementById("typing-text");
+  // 1. Typing Specialty Rotator (zero emojis, respects reduced motion)
+  const phrases = [
+    "Multi-model AI automation",
+    "Desktop-class Android engineering",
+    "Fast WebGL and native tooling",
+  ];
+  const typedEl = document.getElementById("typing-text");
+  if (typedEl && !prefersReducedMotion) {
+    let phraseIdx = 0;
+    let charIdx = phrases[0].length;
+    let erasing = true;
 
-function type() {
-    if (charIndex < textArray[textArrayIndex].length) {
-        typedTextSpan.textContent += textArray[textArrayIndex].charAt(charIndex);
-        charIndex++;
-        setTimeout(type, typingDelay);
-    } else {
-        setTimeout(erase, newTextDelay);
-    }
-}
-
-function erase() {
-    if (charIndex > 0) {
-        typedTextSpan.textContent = textArray[textArrayIndex].substring(0, charIndex - 1);
-        charIndex--;
-        setTimeout(erase, erasingDelay);
-    } else {
-        textArrayIndex++;
-        if (textArrayIndex >= textArray.length) textArrayIndex = 0;
-        setTimeout(type, typingDelay + 1100);
-    }
-}
-
-// Scroll Reveal Interaction & Navbar State
-document.addEventListener("DOMContentLoaded", function() {
-    if (textArray.length) setTimeout(type, newTextDelay + 250);
-
-    // Navbar scroll effect
-    const navbar = document.querySelector(".navbar");
-    function handleNavScroll() {
-        if (!navbar) return;
-        if (window.scrollY > 30) {
-            navbar.classList.add("scrolled");
-        } else {
-            navbar.classList.remove("scrolled");
+    const tick = () => {
+      const target = phrases[phraseIdx];
+      if (erasing) {
+        charIdx--;
+        typedEl.textContent = target.slice(0, charIdx);
+        if (charIdx <= 0) {
+          erasing = false;
+          phraseIdx = (phraseIdx + 1) % phrases.length;
+          setTimeout(tick, 350);
+          return;
         }
-    }
-    window.addEventListener("scroll", handleNavScroll, { passive: true });
-    handleNavScroll();
-
-    // Intersection Observer for smooth reveal without jarring flickers
-    const reveals = document.querySelectorAll(".reveal");
-    if ("IntersectionObserver" in window) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add("active");
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
-
-        reveals.forEach(el => observer.observe(el));
-    } else {
-        // Fallback for older browsers
-        function revealFallback() {
-            const windowHeight = window.innerHeight;
-            reveals.forEach(el => {
-                const elementTop = el.getBoundingClientRect().top;
-                if (elementTop < windowHeight - 50) {
-                    el.classList.add("active");
-                }
-            });
+        setTimeout(tick, 35);
+      } else {
+        charIdx++;
+        typedEl.textContent = target.slice(0, charIdx);
+        if (charIdx >= target.length) {
+          erasing = true;
+          setTimeout(tick, 2200);
+          return;
         }
-        window.addEventListener("scroll", revealFallback, { passive: true });
-        revealFallback();
+        setTimeout(tick, 68);
+      }
+    };
+    setTimeout(tick, 2400);
+  }
+
+  // 2. Sticky Header State + Mobile Drawer
+  const header = document.getElementById("site-header");
+  const menuToggle = document.getElementById("menu-toggle");
+  const mobileNav = document.getElementById("mobile-nav");
+
+  const syncHeader = () => {
+    if (!header) return;
+    header.classList.toggle("scrolled", window.scrollY > 24);
+  };
+  window.addEventListener("scroll", syncHeader, { passive: true });
+  syncHeader();
+
+  if (menuToggle && mobileNav) {
+    const closeMenu = () => {
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Open navigation menu");
+      mobileNav.hidden = true;
+    };
+
+    menuToggle.addEventListener("click", () => {
+      const expanded = menuToggle.getAttribute("aria-expanded") === "true";
+      menuToggle.setAttribute("aria-expanded", String(!expanded));
+      menuToggle.setAttribute(
+        "aria-label",
+        expanded ? "Open navigation menu" : "Close navigation menu"
+      );
+      mobileNav.hidden = expanded;
+    });
+
+    mobileNav.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", closeMenu);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !mobileNav.hidden) {
+        closeMenu();
+        menuToggle.focus();
+      }
+    });
+  }
+
+  // 3. Scroll Reveal Observer
+  const reveals = document.querySelectorAll(".reveal");
+  if (prefersReducedMotion || !("IntersectionObserver" in window)) {
+    reveals.forEach((el) => el.classList.add("active"));
+  } else {
+    const revealObs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("active");
+            revealObs.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+    reveals.forEach((el) => revealObs.observe(el));
+  }
+
+  // 4. Lazy-load & Pause Off-Screen Background Videos
+  const lazyVideos = document.querySelectorAll("video.lazy-video");
+  const heroVideo = document.getElementById("hero-video");
+
+  if (prefersReducedMotion) {
+    if (heroVideo) heroVideo.pause();
+    lazyVideos.forEach((v) => v.pause());
+  } else if ("IntersectionObserver" in window) {
+    const videoObs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          const video = entry.target;
+          if (entry.isIntersecting) {
+            if (video.dataset.src && !video.getAttribute("src")) {
+              video.setAttribute("src", video.dataset.src);
+              video.load();
+            }
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+        });
+      },
+      { rootMargin: "200px 0px" }
+    );
+
+    lazyVideos.forEach((v) => videoObs.observe(v));
+    if (heroVideo) videoObs.observe(heroVideo);
+  }
+
+  // 5. Interactive Video2ASCII WebGL2 Hero Shader
+  const heroSection = document.getElementById("home");
+  const heroMedia = document.getElementById("hero-media");
+  const asciiCanvas = document.getElementById("ascii-canvas");
+  const asciiControls = document.getElementById("ascii-controls");
+  const charsetSelect = document.getElementById("ascii-charset");
+  const colorToggle = document.getElementById("ascii-color-toggle");
+  const asciiStats = document.getElementById("ascii-stats");
+  const modeTabs = document.querySelectorAll(".shader-tab");
+
+  let asciiRenderer = null;
+
+  if (
+    heroSection &&
+    heroMedia &&
+    heroVideo &&
+    asciiCanvas &&
+    typeof window.VideoAsciiRenderer === "function"
+  ) {
+    asciiRenderer = new window.VideoAsciiRenderer({
+      video: heroVideo,
+      canvas: asciiCanvas,
+      container: heroMedia,
+      charset: "detailed",
+      colorMode: "cyan",
+      reducedMotion: prefersReducedMotion,
+      onStats: ({ fps, cols, rows }) => {
+        if (!asciiStats) return;
+        asciiStats.textContent =
+          fps > 0 ? `${cols}x${rows} · ${fps} FPS` : `${cols}x${rows}`;
+      },
+    });
+
+    const setMode = (mode) => {
+      const isAscii = mode === "ascii";
+      if (isAscii && !asciiRenderer.enable()) {
+        if (asciiStats) asciiStats.textContent = "WebGL2 N/A";
+        return;
+      }
+      if (!isAscii) {
+        asciiRenderer.disable();
+      }
+      heroSection.classList.toggle("is-ascii", isAscii);
+      if (asciiControls) asciiControls.hidden = !isAscii;
+      modeTabs.forEach((btn) => {
+        const active = btn.dataset.mode === mode;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    };
+
+    modeTabs.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        setMode(btn.dataset.mode || "video");
+      });
+    });
+
+    if (charsetSelect) {
+      charsetSelect.addEventListener("change", (e) => {
+        asciiRenderer.setCharset(e.target.value);
+      });
     }
+
+    if (colorToggle) {
+      colorToggle.addEventListener("click", () => {
+        const useColor = colorToggle.getAttribute("aria-pressed") !== "true";
+        colorToggle.setAttribute("aria-pressed", String(useColor));
+        colorToggle.textContent = useColor ? "Color" : "Cyan";
+        asciiRenderer.setColorMode(useColor ? "color" : "cyan");
+      });
+    }
+
+    heroMedia.addEventListener("pointermove", (e) => {
+      asciiRenderer.handlePointerMove(e.clientX, e.clientY);
+    });
+    heroMedia.addEventListener("pointerleave", () => {
+      asciiRenderer.handlePointerLeave();
+    });
+    heroMedia.addEventListener("click", (e) => {
+      asciiRenderer.spawnRipple(e.clientX, e.clientY);
+    });
+  }
+
+  // 6. Remotion Showreel Chapter Seek Controls & Visibility Autoplay
+  const showreelVideo = document.getElementById("showreel-video");
+  const chapterBtns = document.querySelectorAll(".chapter-btn");
+
+  if (showreelVideo && chapterBtns.length) {
+    if (!prefersReducedMotion && "IntersectionObserver" in window) {
+      const reelObs = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              showreelVideo.play().catch(() => {});
+            } else {
+              showreelVideo.pause();
+            }
+          });
+        },
+        { threshold: 0.25 }
+      );
+      reelObs.observe(showreelVideo);
+    }
+
+    const syncActiveChapter = () => {
+      const t = showreelVideo.currentTime || 0;
+      let activeSeek = 0;
+      if (t >= 9) activeSeek = 9;
+      else if (t >= 6) activeSeek = 6;
+      else if (t >= 3) activeSeek = 3;
+
+      chapterBtns.forEach((btn) => {
+        btn.classList.toggle("is-active", Number(btn.dataset.seek) === activeSeek);
+      });
+    };
+
+    chapterBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetTime = Number(btn.dataset.seek || 0);
+        showreelVideo.currentTime = targetTime;
+        showreelVideo.play().catch(() => {});
+        syncActiveChapter();
+      });
+    });
+
+    showreelVideo.addEventListener("timeupdate", syncActiveChapter);
+  }
 });
-
-// Mobile device detection
-if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-    document.body.classList.add("mobile-device");
-}
